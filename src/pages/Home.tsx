@@ -5,12 +5,18 @@ import { useAuth } from '../contexts/AuthContext'
 import { statusBadge } from '../lib/constants'
 import type { Pet } from '../lib/types'
 
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 // 홈 = 내 반려동물 카드 목록 + 각자의 "오늘 상태"
 // 상태는 pet_latest_status 뷰(최신 일기에서 파생)에서 가져옵니다.
 export default function Home() {
   const { session } = useAuth()
   const [pets, setPets] = useState<Pet[]>([])
   const [statuses, setStatuses] = useState<Record<string, string>>({})
+  const [todayEntry, setTodayEntry] = useState<Record<string, string>>({}) // pet_id -> entry_id
   const [name, setName] = useState('')
   const [species, setSpecies] = useState('')
 
@@ -27,6 +33,19 @@ export default function Home() {
     const map: Record<string, string> = {}
     for (const row of statusRows ?? []) map[row.pet_id] = row.status
     setStatuses(map)
+
+    // 오늘 일기가 이미 있는 펫은 "쓰기" 대신 "수정"으로 안내
+    const ids = (petRows ?? []).map((p) => p.id)
+    if (ids.length > 0) {
+      const { data: todayRows } = await supabase
+        .from('entries')
+        .select('id, pet_id')
+        .eq('entry_date', localToday())
+        .in('pet_id', ids)
+      const tmap: Record<string, string> = {}
+      for (const row of todayRows ?? []) tmap[row.pet_id] = row.id
+      setTodayEntry(tmap)
+    }
   }
 
   useEffect(() => {
@@ -85,10 +104,14 @@ export default function Home() {
             </div>
             <div className="mt-3 flex gap-2">
               <Link
-                to={`/pets/${pet.id}/diary/new`}
+                to={
+                  todayEntry[pet.id]
+                    ? `/entries/${todayEntry[pet.id]}/edit`
+                    : `/pets/${pet.id}/diary/new`
+                }
                 className="flex-1 rounded-lg bg-stone-900 py-2 text-center text-xs font-medium text-white"
               >
-                오늘 일기 쓰기
+                {todayEntry[pet.id] ? '오늘 일기 수정' : '오늘 일기 쓰기'}
               </Link>
               <Link
                 to={`/pets/${pet.id}/book`}
