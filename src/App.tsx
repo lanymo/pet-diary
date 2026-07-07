@@ -8,7 +8,9 @@ import Records from './pages/Records'
 import Friends from './pages/Friends'
 import FriendPets from './pages/FriendPets'
 import DiaryNew from './pages/DiaryNew'
+import EntryEdit from './pages/EntryEdit'
 import CollectBook from './pages/CollectBook'
+import CoverEditor from './pages/CoverEditor'
 
 export default function App() {
   return (
@@ -28,6 +30,8 @@ export default function App() {
             {/* 탭 없이 전체 화면을 쓰는 화면들 */}
             <Route path="/pets/:petId/diary/new" element={<DiaryNew />} />
             <Route path="/pets/:petId/book" element={<CollectBook />} />
+            <Route path="/pets/:petId/book/cover" element={<CoverEditor />} />
+            <Route path="/entries/:entryId/edit" element={<EntryEdit />} />
           </Route>
         </Routes>
       </BrowserRouter>

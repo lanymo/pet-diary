@@ -5,6 +5,14 @@ import { useAuth } from '../contexts/AuthContext'
 import { STATUSES } from '../lib/constants'
 import type { StatusKey } from '../lib/constants'
 
+// 오늘 날짜를 "내 폰 기준(로컬 시간)"으로 계산
+// DB 기본값 current_date는 UTC라서, 한국 시간 오전 9시 전에 쓰면
+// 어제 날짜로 저장되는 버그가 있었음 → 클라이언트가 날짜를 명시해서 해결
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 // 일기 작성: 상태 선택 + 한 줄 + 사진 (하루 1건은 DB unique 제약이 강제)
 export default function DiaryNew() {
   const { petId } = useParams()
@@ -38,10 +46,22 @@ export default function DiaryNew() {
         status,
         content: content.trim(),
         photo_url: photoUrl,
+        entry_date: localToday(),
       })
       if (error) {
-        // 23505 = unique 위반 → 이미 오늘 일기를 쓴 경우
-        if (error.code === '23505') throw new Error('오늘 일기는 이미 작성했어요!')
+        // 23505 = unique 위반 → 이미 오늘 일기를 쓴 경우 → 수정으로 안내
+        if (error.code === '23505') {
+          const { data: existing } = await supabase
+            .from('entries')
+            .select('id')
+            .eq('pet_id', petId)
+            .eq('entry_date', localToday())
+            .single()
+          if (existing && confirm('오늘 일기는 이미 작성했어요. 수정하러 갈까요?')) {
+            return navigate(`/entries/${existing.id}/edit`)
+          }
+          return
+        }
         throw error
       }
       navigate('/')

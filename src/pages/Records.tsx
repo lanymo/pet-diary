@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { statusBadge } from '../lib/constants'
@@ -18,6 +19,7 @@ function toDateStr(year: number, month: number, day: number) {
 // 월간 캘린더: 선택한 펫의 한 달치 일기를 달력 위에 상태 색으로 표시
 export default function Records() {
   const { session } = useAuth()
+  const navigate = useNavigate()
   const [pets, setPets] = useState<Pet[]>([])
   const [petId, setPetId] = useState<string | null>(null)
   const [cursor, setCursor] = useState(() => {
@@ -211,6 +213,12 @@ export default function Records() {
               </button>
             </>
           )}
+          <button
+            onClick={() => navigate(`/entries/${selectedEntry.id}/edit`)}
+            className="mt-2 w-full rounded-lg bg-stone-100 py-2 text-xs font-medium text-stone-600"
+          >
+            이 일기 수정하기
+          </button>
         </div>
       )}
       {!selectedEntry && entries.length > 0 && (
