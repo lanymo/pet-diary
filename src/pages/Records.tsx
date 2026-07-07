@@ -82,6 +82,35 @@ export default function Records() {
 
   const selectedEntry = selected ? byDate[selected] : null
 
+  // 사진 있는 일기를 콜렉트북 포카로 승격
+  // 새 업로드가 아니라 기존 일기(entry)를 참조만 하므로 저장소 중복이 없음
+  const makePhotocard = async () => {
+    if (!selectedEntry?.photo_url || !petId) return
+    const caption = window.prompt('포카에 넣을 한 줄 캡션 (비워도 돼요)')
+    if (caption === null) return // 취소
+
+    // 다음 꽂을 위치 = 현재 마지막 position + 1
+    const { data: maxRows } = await supabase
+      .from('photocards')
+      .select('position')
+      .eq('pet_id', petId)
+      .order('position', { ascending: false })
+      .limit(1)
+    const nextPosition = (maxRows?.[0]?.position ?? 0) + 1
+
+    const { error } = await supabase.from('photocards').insert({
+      entry_id: selectedEntry.id,
+      pet_id: petId,
+      caption: caption.trim() || null,
+      position: nextPosition,
+    })
+    if (error) {
+      if (error.code === '23505') return alert('이 일기는 이미 포카로 만들었어요!')
+      return alert(error.message)
+    }
+    alert('콜렉트북에 꽂았어요!')
+  }
+
   if (pets.length === 0) {
     return (
       <div>
@@ -168,11 +197,19 @@ export default function Records() {
           </div>
           <p className="mt-3 text-sm">{selectedEntry.content}</p>
           {selectedEntry.photo_url && (
-            <img
-              src={selectedEntry.photo_url}
-              alt="그날의 사진"
-              className="mt-3 w-full rounded-xl object-cover"
-            />
+            <>
+              <img
+                src={selectedEntry.photo_url}
+                alt="그날의 사진"
+                className="mt-3 w-full rounded-xl object-cover"
+              />
+              <button
+                onClick={makePhotocard}
+                className="mt-3 w-full rounded-lg border border-stone-300 py-2 text-xs font-medium"
+              >
+                이 사진 포카로 만들기
+              </button>
+            </>
           )}
         </div>
       )}
