@@ -75,11 +75,11 @@ export default function Home() {
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-medium ${statusBadge(statuses[pet.id])}`}
                 >
-                  {statuses[pet.id]}
+                  상태이상: {statuses[pet.id]}
                 </span>
               ) : (
                 <span className="rounded-full bg-stone-100 px-3 py-1 text-xs text-stone-400">
-                  오늘 상태 ???
+                  상태이상: ???
                 </span>
               )}
             </div>

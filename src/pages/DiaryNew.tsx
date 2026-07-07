@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -6,11 +6,18 @@ import { STATUSES } from '../lib/constants'
 import type { StatusKey } from '../lib/constants'
 
 // 오늘 날짜를 "내 폰 기준(로컬 시간)"으로 계산
-// DB 기본값 current_date는 UTC라서, 한국 시간 오전 9시 전에 쓰면
-// 어제 날짜로 저장되는 버그가 있었음 → 클라이언트가 날짜를 명시해서 해결
+// DB 기본값 current_date는 UTC라서 한국 오전 9시 전에 쓰면 어제로 저장되는
+// 버그가 있었음 → 클라이언트가 날짜를 명시해서 해결
 function localToday() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// 받침 유무에 따라 조사 선택 (한글 음절 = 0xAC00부터 28개 단위로 종성 순환)
+function josa(word: string, withFinal: string, without: string) {
+  const code = word.charCodeAt(word.length - 1)
+  if (code < 0xac00 || code > 0xd7a3) return `${withFinal}(${without})`
+  return (code - 0xac00) % 28 > 0 ? withFinal : without
 }
 
 // 일기 작성: 상태 선택 + 한 줄 + 사진 (하루 1건은 DB unique 제약이 강제)
@@ -19,10 +26,37 @@ export default function DiaryNew() {
   const { session } = useAuth()
   const navigate = useNavigate()
 
+  const [petName, setPetName] = useState('')
   const [status, setStatus] = useState<StatusKey | null>(null)
   const [content, setContent] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // 게임 로그 연출: 저장 성공 시 메시지가 한 글자씩 타이핑됨
+  const [logMsg, setLogMsg] = useState<string | null>(null)
+  const [typed, setTyped] = useState('')
+
+  useEffect(() => {
+    supabase
+      .from('pets')
+      .select('name')
+      .eq('id', petId)
+      .single()
+      .then(({ data }) => data && setPetName(data.name))
+  }, [petId])
+
+  useEffect(() => {
+    if (!logMsg) return
+    setTyped('')
+    let i = 0
+    const timer = setInterval(() => {
+      i++
+      setTyped(logMsg.slice(0, i))
+      if (i >= logMsg.length) clearInterval(timer)
+    }, 45)
+    return () => clearInterval(timer)
+  }, [logMsg])
+  const typingDone = logMsg !== null && typed.length === logMsg.length
 
   const save = async () => {
     if (!status) return alert('오늘의 상태이상을 골라주세요')
@@ -64,7 +98,9 @@ export default function DiaryNew() {
         }
         throw error
       }
-      navigate('/')
+      // 저장 성공 → 게임 로그 연출
+      const name = petName || '우리 애기'
+      setLogMsg(`${name}${josa(name, '은', '는')} 상태이상 [${status}]에 걸렸다!`)
     } catch (e) {
       alert(e instanceof Error ? e.message : '저장에 실패했어요')
     } finally {
@@ -119,6 +155,24 @@ export default function DiaryNew() {
       >
         {saving ? '저장 중…' : '기록하기'}
       </button>
+
+      {/* RPG 대화창 오버레이: 탭하면 홈으로 */}
+      {logMsg && (
+        <button
+          onClick={() => typingDone && navigate('/')}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-6"
+          aria-label="계속하기"
+        >
+          <span className="block w-full max-w-md rounded-xl border-4 border-stone-900 bg-white p-5 text-left shadow-xl">
+            <span className="block min-h-12 text-sm font-medium leading-relaxed text-stone-900">
+              {typed}
+            </span>
+            {typingDone && (
+              <span className="mt-1 block animate-bounce text-right text-stone-900">▼</span>
+            )}
+          </span>
+        </button>
+      )}
     </div>
   )
 }
