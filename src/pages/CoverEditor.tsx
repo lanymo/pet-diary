@@ -194,7 +194,7 @@ export default function CoverEditor() {
         </div>
         <label className="mt-3 block">
           <span className="text-xs text-stone-500">
-            사진 스티커 추가 — 갤러리에서 피사체를 길게 눌러 누끼를 딴 뒤 저장한 PNG를 올리면 스티커처럼 붙어요
+            사진 스티커 추가 — 갤러리에서 PNG를 올리면 스티커처럼 붙어요
           </span>
           <input
             type="file"
