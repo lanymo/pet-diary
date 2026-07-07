@@ -67,7 +67,7 @@ export default function Home() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">우리 애기들</h1>
+        <h1 className="text-xl font-bold">우리 친구들</h1>
         <button
           onClick={() => supabase.auth.signOut()}
           className="text-xs text-stone-400 underline"
@@ -78,7 +78,7 @@ export default function Home() {
 
       {pets.length === 0 && (
         <p className="rounded-xl bg-stone-50 p-6 text-center text-sm text-stone-500">
-          아직 등록된 반려동물이 없어요. 아래에서 첫 아이를 등록해 주세요!
+          아직 등록된 반려동물이 없어요. 아래에서 첫 친구를 등록해 주세요!
         </p>
       )}
 

@@ -19,7 +19,7 @@ export default function Login() {
       <div className="text-center">
         <h1 className="text-2xl font-bold">반려동물 관찰일지</h1>
         <p className="mt-2 text-sm text-stone-500">
-          오늘 우리 애기 감정 일기, 한 줄로 남겨요
+          한 줄로 남기는 반려동물 감정 일기
         </p>
       </div>
       <div className="flex w-full flex-col gap-3">
